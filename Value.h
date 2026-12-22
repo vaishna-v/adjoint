@@ -41,4 +41,6 @@ class Value
         // operator-
         friend Value operator+(const Value& a, const Value& b);
         friend Value operator*(const Value& a, const Value& b);
+        friend Value operator-(const Value& a, const Value& b);
+        friend Value operator/(const Value& a, const Value& b);
 };

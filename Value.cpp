@@ -1,5 +1,7 @@
 #include"Value.h"
 #include<iostream>
+#include<cmath>
+#include<cassert>
 
 std::ostream& operator<<(std::ostream& os, const Value& obj){
     os << "Value(data = " << obj.node->value << " grad = " << obj.node->grad << ")" << std::endl; 
@@ -69,6 +71,62 @@ Value operator*(const Value& a, const Value& b)
     return result;
 }
 
+Value operator-(const Value& a, const Value& b)
+{
+    Value result = Value(a.data() - b.data());
+    result.node->children = {a.node, b.node};
+
+    std::weak_ptr<Node> weakOutput = result.node;
+    auto left = a.node;
+    auto right = b.node;
+
+    result.node->backward_fn = [weakOutput, left, right](){
+        auto output = weakOutput.lock();
+
+        if(!output) return;
+
+        left->grad += output->grad * 1.0;
+        right->grad += output->grad * -1.0f;
+    };
+
+    return result;
+}
+
+
+Value operator/(const Value& a, const Value& b){
+    assert(b.data() != 0.0f);
+
+    Value result = Value(a.data()/b.data());
+    result.node->children = {a.node, b.node};
+
+    std::weak_ptr<Node> weakOutput = result.node;
+    auto num = a.node;
+    auto denom = b.node;
+
+    result.node->backward_fn = [weakOutput, num, denom](){
+        auto output = weakOutput.lock();
+
+        if(!output) return;
+
+        num->grad += (1/denom->value)*output->grad;
+        denom->grad += -num->value * std::pow(denom->value, -2) * output->grad;
+    };
+
+    return result;
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
 
 void Value::buildTopo(std::shared_ptr<Node> current, std::vector<std::shared_ptr<Node>>& nodes, std::unordered_set<Node*>& visited){
     
@@ -107,165 +165,135 @@ void Value::backward(){
 
 
 
-
-
-
-
-
-
-
-
-
-#include <iostream>
-#include "Value.h"
-
-using namespace std;
-
-Value calculate(Value& a, Value& b, Value& c)
-{
-    return (a + b) * c;
-}
-
 int main()
 {
-    // TEST 1: Basic addition
-    cout << "\n--- TEST 1: Addition ---\n";
+    // TEST 1: Basic subtraction
+    std::cout << "\n--- TEST 1: Subtraction ---\n";
     {
-        Value a(3), b(4);
-        Value result = a + b;
+        Value a(10), b(4);
+        Value result = a - b;
 
         result.backward();
 
-        cout << result << '\n';
-        cout << a << b;
+        std::cout << result << '\n';
+        std::cout << a << b;
     }
 
-    // TEST 2: Basic multiplication
-    cout << "\n--- TEST 2: Multiplication ---\n";
+    // TEST 2: Negative subtraction result
+    std::cout << "\n--- TEST 2: Negative Result ---\n";
     {
-        Value a(3), b(4);
-        Value result = a * b;
+        Value a(3), b(8);
+        Value result = a - b;
 
         result.backward();
 
-        cout << result << '\n';
-        cout << a << b;
+        std::cout << result << '\n';
+        std::cout << a << b;
     }
 
-    // TEST 3: Chained operations
-    cout << "\n--- TEST 3: Chained Operations ---\n";
+    // TEST 3: Basic division
+    std::cout << "\n--- TEST 3: Division ---\n";
     {
-        Value a(3), b(4), c(5);
-
-        Value x = a + b;
-        Value result = x * c;
+        Value a(10), b(2);
+        Value result = a / b;
 
         result.backward();
 
-        cout << result << '\n';
-        cout << a << b << c;
+        std::cout << result << '\n';
+        std::cout << a << b;
     }
 
-    // TEST 4: Shared node
-    cout << "\n--- TEST 4: Shared Node ---\n";
+    // TEST 4: Fractional division
+    std::cout << "\n--- TEST 4: Fractional Division ---\n";
     {
-        Value a(2), b(3);
+        Value a(7), b(2);
+        Value result = a / b;
 
-        Value x = a * b;
+        result.backward();
+
+        std::cout << result << '\n';
+        std::cout << a << b;
+    }
+
+    // TEST 5: Negative denominator
+    std::cout << "\n--- TEST 5: Negative Denominator ---\n";
+    {
+        Value a(10), b(-2);
+        Value result = a / b;
+
+        result.backward();
+
+        std::cout << result << '\n';
+        std::cout << a << b;
+    }
+
+    // TEST 6: Negative numerator
+    std::cout << "\n--- TEST 6: Negative Numerator ---\n";
+    {
+        Value a(-10), b(2);
+        Value result = a / b;
+
+        result.backward();
+
+        std::cout << result << '\n';
+        std::cout << a << b;
+    }
+
+    // TEST 7: Both negative
+    std::cout << "\n--- TEST 7: Both Negative ---\n";
+    {
+        Value a(-10), b(-2);
+        Value result = a / b;
+
+        result.backward();
+
+        std::cout << result << '\n';
+        std::cout << a << b;
+    }
+
+    // TEST 8: Chained operations
+    std::cout << "\n--- TEST 8: Chained Operations ---\n";
+    {
+        Value a(20), b(5), c(3);
+
+        Value result = (a - b) / c;
+
+        result.backward();
+
+        std::cout << result << '\n';
+        std::cout << a << b << c;
+    }
+
+    // TEST 9: Shared node with division
+    std::cout << "\n--- TEST 9: Shared Node ---\n";
+    {
+        Value a(6), b(3);
+
+        Value x = a / b;
         Value result = x * x + x;
 
         result.backward();
 
-        cout << result << '\n';
-        cout << a << b;
-    }
-
-    // TEST 5: Expression chaining
-    cout << "\n--- TEST 5: Expression Chaining ---\n";
-    {
-        Value a(2), b(3), c(4), d(5);
-
-        Value result = a + b * c + d;
-
-        result.backward();
-
-        cout << result << '\n';
-        cout << a << b << c << d;
-    }
-
-    // TEST 6: Intermediate nodes surviving function return
-    cout << "\n--- TEST 6: Function Return ---\n";
-    {
-        Value a(2), b(3), c(4);
-
-        Value result = calculate(a, b, c);
-
-        result.backward();
-
-        cout << result << '\n';
-        cout << a << b << c;
-    }
-
-    // TEST 7: Node destruction
-    cout << "\n--- TEST 7: Node Destruction ---\n";
-    {
-        Value a(2), b(3), c(4);
-
-        Value result = a + b * c;
-
-        result.backward();
-
-        cout << "Leaving scope...\n";
-    }
-    cout << "Scope exited.\n";
-
-    // TEST 8: Repeated backward calls
-    cout << "\n--- TEST 8: Repeated Backward ---\n";
-    {
-        Value a(3), b(4);
-        Value result = a * b;
-
-        result.backward();
-
-        cout << "First backward:\n";
-        cout << a << b;
-
-        result.backward();
-
-        cout << "Second backward:\n";
-        cout << a << b;
-    }
-
-    // TEST 9: Gradient accumulation from multiple paths
-    cout << "\n--- TEST 9: Multiple Paths ---\n";
-    {
-        Value a(3);
-
-        Value x = a * a;
-        Value y = a + a;
-        Value result = x + y;
-
-        result.backward();
-
-        cout << result << '\n';
-        cout << a;
+        std::cout << result << '\n';
+        std::cout << a << b;
     }
 
     // TEST 10: Complex expression
-    cout << "\n--- TEST 10: Complex Expression ---\n";
+    std::cout << "\n--- TEST 10: Complex Expression ---\n";
     {
-        Value a(2), b(3), c(4), d(5);
+        Value a(12), b(3), c(4), d(2);
 
-        Value x = a * b;
-        Value y = c + d;
-        Value z = x * y;
-        Value result = z + a * c;
+        Value x = a / b;
+        Value y = c - d;
+        Value result = x * y + a / c;
 
         result.backward();
 
-        cout << result << '\n';
-        cout << a << b << c << d;
+        std::cout << result << '\n';
+        std::cout << a << b << c << d;
     }
 
     return 0;
 }
+
+
