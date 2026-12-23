@@ -1,136 +1,160 @@
-#include<iostream>
+#include <iostream>
+#include <cassert>
+#include "Tensor.h"
 
-#include "Value.h"
+using namespace std;
+
+void printTensor(const Tensor& t)
+{
+    cout << "Shape: { ";
+    for(int x : t.getShape())
+        cout << x << " ";
+    cout << "}\n";
+
+    if(t.dim() == 1)
+    {
+        for(int i = 0; i < t.size(); i++)
+            cout << t(i) << " ";
+        cout << "\n";
+    }
+    else if(t.dim() == 2)
+    {
+        int rows = t.getShape()[0];
+        int cols = t.getShape()[1];
+
+        for(int i = 0; i < rows; i++)
+        {
+            for(int j = 0; j < cols; j++)
+                cout << t(i,j) << " ";
+            cout << "\n";
+        }
+    }
+    else if(t.dim() == 3)
+    {
+        int x = t.getShape()[0];
+        int y = t.getShape()[1];
+        int z = t.getShape()[2];
+
+        for(int i = 0; i < x; i++)
+        {
+            cout << "Block " << i << ":\n";
+
+            for(int j = 0; j < y; j++)
+            {
+                for(int k = 0; k < z; k++)
+                    cout << t(i,j,k) << " ";
+                cout << "\n";
+            }
+        }
+    }
+}
 
 int main()
 {
-    // TEST 1: Basic subtraction
-    std::cout << "\n--- TEST 1: Subtraction ---\n";
-    {
-        Value a(10), b(4);
-        Value result = a - b;
+    // 1. 1D Tensor
+    cout << "\n========== 1D TENSOR ==========\n";
 
-        result.backward();
+    Tensor a({1, 2, 3, 4});
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    printTensor(a);
 
-    // TEST 2: Negative subtraction result
-    std::cout << "\n--- TEST 2: Negative Result ---\n";
-    {
-        Value a(3), b(8);
-        Value result = a - b;
+    cout << "a(2): " << a(2) << "\n";
 
-        result.backward();
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    // 2. 2D Tensor
+    cout << "\n========== 2D TENSOR ==========\n";
 
-    // TEST 3: Basic division
-    std::cout << "\n--- TEST 3: Division ---\n";
-    {
-        Value a(10), b(2);
-        Value result = a / b;
+    Tensor b({1, 2, 3, 4, 5, 6}, {2, 3});
 
-        result.backward();
+    printTensor(b);
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    cout << "b(1,2): " << b(1,2) << "\n";
 
-    // TEST 4: Fractional division
-    std::cout << "\n--- TEST 4: Fractional Division ---\n";
-    {
-        Value a(7), b(2);
-        Value result = a / b;
 
-        result.backward();
+    // 3. 3D Tensor
+    cout << "\n========== 3D TENSOR ==========\n";
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    Tensor c(
+        {1, 2, 3, 4, 5, 6, 7, 8},
+        {2, 2, 2}
+    );
 
-    // TEST 5: Negative denominator
-    std::cout << "\n--- TEST 5: Negative Denominator ---\n";
-    {
-        Value a(10), b(-2);
-        Value result = a / b;
+    printTensor(c);
 
-        result.backward();
+    cout << "c(1,0,1): " << c(1,0,1) << "\n";
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
 
-    // TEST 6: Negative numerator
-    std::cout << "\n--- TEST 6: Negative Numerator ---\n";
-    {
-        Value a(-10), b(2);
-        Value result = a / b;
+    // 4. Element-wise arithmetic
+    cout << "\n========== ARITHMETIC ==========\n";
 
-        result.backward();
+    Tensor x({1, 2, 3, 4}, {2, 2});
+    Tensor y({5, 6, 7, 8}, {2, 2});
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    cout << "\nAddition:\n";
+    Tensor add = x + y;
+    printTensor(add);
 
-    // TEST 7: Both negative
-    std::cout << "\n--- TEST 7: Both Negative ---\n";
-    {
-        Value a(-10), b(-2);
-        Value result = a / b;
+    cout << "\nSubtraction:\n";
+    Tensor sub = y - x;
+    printTensor(sub);
 
-        result.backward();
+    cout << "\nMultiplication:\n";
+    Tensor mul = x * y;
+    printTensor(mul);
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    cout << "\nDivision:\n";
+    Tensor div = y / x;
+    printTensor(div);
 
-    // TEST 8: Chained operations
-    std::cout << "\n--- TEST 8: Chained Operations ---\n";
-    {
-        Value a(20), b(5), c(3);
 
-        Value result = (a - b) / c;
+    // 5. Matrix multiplication
+    cout << "\n========== MATRIX MULTIPLICATION ==========\n";
 
-        result.backward();
+    Tensor m1({1, 2, 3, 4, 5, 6}, {2, 3});
+    Tensor m2({7, 8, 9, 10, 11, 12}, {3, 2});
 
-        std::cout << result << '\n';
-        std::cout << a << b << c;
-    }
+    Tensor matmulResult = m1.matmul(m1, m2);
 
-    // TEST 9: Shared node with division
-    std::cout << "\n--- TEST 9: Shared Node ---\n";
-    {
-        Value a(6), b(3);
+    printTensor(matmulResult);
 
-        Value x = a / b;
-        Value result = x * x + x;
 
-        result.backward();
+    // 6. Reshape
+    cout << "\n========== RESHAPE ==========\n";
 
-        std::cout << result << '\n';
-        std::cout << a << b;
-    }
+    Tensor r({1, 2, 3, 4, 5, 6});
 
-    // TEST 10: Complex expression
-    std::cout << "\n--- TEST 10: Complex Expression ---\n";
-    {
-        Value a(12), b(3), c(4), d(2);
+    cout << "Before reshape:\n";
+    printTensor(r);
 
-        Value x = a / b;
-        Value y = c - d;
-        Value result = x * y + a / c;
+    r.reshape({2, 3});
 
-        result.backward();
+    cout << "\nAfter reshape:\n";
+    printTensor(r);
 
-        std::cout << result << '\n';
-        std::cout << a << b << c << d;
-    }
+
+    // 7. Transpose
+    cout << "\n========== TRANSPOSE ==========\n";
+
+    Tensor t({1, 2, 3, 4, 5, 6}, {2, 3});
+
+    cout << "Before transpose:\n";
+    printTensor(t);
+
+    Tensor transposed = t.transpose();
+
+    cout << "\nAfter transpose:\n";
+    printTensor(transposed);
+
+
+    // 8. Sum and Mean
+    cout << "\n========== REDUCTIONS ==========\n";
+
+    Tensor s({1, 2, 3, 4, 5, 6}, {2, 3});
+
+    cout << "Sum: " << s.getSum() << "\n";
+    cout << "Mean: " << s.getMean() << "\n";
+
+    cout << "\n========== TESTS COMPLETED ==========\n";
 
     return 0;
 }
-
-
